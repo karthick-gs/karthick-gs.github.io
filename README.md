@@ -1,6 +1,6 @@
 # Karthick GS
 
-[View my portfolio](https://gskarthick4597-creator.github.io/)
+[View my portfolio](https://karthick-gs.github.io/)
 
 Isometric illustration, Tamil culture, print design and UI/UX projects by Karthick GS, Bengaluru.
 

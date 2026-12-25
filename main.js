@@ -23,39 +23,64 @@ const projects = [
   [10,'Sun Temple','Isometric','#f1e6d1','A study of the stepped profiles of the Sun Temple at Konark. Light and shadow separate the closely spaced stone courses.',heritage],
   [3,'Golden Gateway','Isometric','#ede5cb','Two studies of a temple entrance with a tiered golden roof. Compare the proportions of the gateway and its base.',null,[3,12]],
   [4,'Temple Tower','Isometric','#e1ebe8','A sandstone-coloured temple reduced to its tower, pillared hall and entry steps. The long base keeps the silhouette legible from a distance.']
+,
+  [27,'Hampi in graphite','Sketches','#faf0df','An AI-generated pencil-style study based on my isometric Hampi Stone Chariot. The fine lines pick out the carved pillars and stone wheels. Compare the study with the original illustration below.',null,[27,8]],
+  [28,'India by rail','Motion','#152f35','An eight-second, AI-assisted animated concept inspired by my Indian Railways illustration. The train crosses a viaduct at sunset as palms, hills and clouds pass at different speeds. Silent video.']
 ].map(([id,name,group,bg,text,path,shots])=>({id,name,group,bg,text,path,shots:shots||[id]}))
 const arrow='<svg class="up" aria-hidden="true"><use href="#arr"/></svg>'
-const src=(id,thumb=false)=>'assets/'+(thumb?'t':'')+id+'.webp'
-const groupLabel={Isometric:'Isometric illustration',Culture:'Cultural illustration','UI/UX':'UI/UX design',Print:'Print design'}
-let filtered=projects, limit=9, current, browsing
+const src=(id,thumb=false)=>id===27?'showcase/hampi-study.webp':id===28?'showcase/rail-poster.webp':'assets/'+(thumb?'t':'')+id+'.webp'
+const groupLabel={Isometric:'Isometric illustration',Culture:'Cultural illustration','UI/UX':'UI/UX design',Print:'Print design',Sketches:'Pencil sketching · AI-generated study',Motion:'Animated video · AI-assisted concept'}
+const label=p=>p.id===13?'Product design · Booking & dashboard':p.id===18?'UI/UX design · Education website':groupLabel[p.group]
+const byId=id=>projects.find(p=>p.id===id)
+const order=[13,18,8,28,27,25,19,1,20]
+projects.sort((a,b)=>(order.includes(a.id)?order.indexOf(a.id):99)-(order.includes(b.id)?order.indexOf(b.id):99))
+let filtered=projects, limit=6, current, browsing
 const filters=[...document.querySelectorAll('.filters button')]
+function preview(p){
+ const image=(id)=>'<img loading="lazy" alt="" src="'+src(id,true)+'">'
+ const extra=p.id===28?'<span class="play" aria-hidden="true">▶</span>':''
+ const badge=p.id===28?'AI-assisted · 0:08':p.id===27?'AI-generated':''
+ return '<span class="tile item'+p.id+'" style="--bg:'+p.bg+'">'+(p.id===13?image(17)+image(13):image(p.id))+extra+(badge?'<span class="tag">'+badge+'</span>':'')+'</span><strong>'+p.name+arrow+'</strong><small>'+label(p)+'</small>'
+}
 function draw(){
   $('gallery').replaceChildren()
   filtered.slice(0,limit).forEach((p,i)=>{
     const b=document.createElement('button')
     b.className='card'
-    b.style.setProperty('--bg',p.bg)
     b.style.animationDelay=(i%3)*45+'ms'
-    const shape=[13,18,19,25].includes(p.id)?' flat'+(p.id===13?' tall':''):''
-    b.innerHTML='<span class="tile'+shape+'"><img loading="lazy" alt="" src="'+src(p.id,true)+'"></span><strong>'+p.name+arrow+'</strong><small>'+groupLabel[p.group]+'</small>'
+    b.innerHTML=preview(p)
     b.onclick=()=>openProject(p,filtered)
     $('gallery').append(b)
   })
-  $('more').parentElement.hidden=filtered.length<=limit
+  $('more').parentElement.hidden=filtered.length<=6
+  $('more').firstChild.textContent=limit===6?'View all '+filtered.length+' projects ':'Show fewer projects '
+  $('more').classList.toggle('less',limit!==6)
 }
 filters.forEach((b,i)=>b.onclick=()=>{
   filters.forEach(f=>f.setAttribute('aria-pressed',f===b))
-  filtered=i?projects.filter(p=>p.group===b.textContent):projects
-  limit=i?Infinity:9
+  const group=b.dataset.group||b.textContent
+  filtered=i?projects.filter(p=>group==='Illustration'?['Culture','Isometric'].includes(p.group):p.group===group):projects
+  limit=6
   draw()
 })
-$('more').onclick=()=>{const first=limit;limit=Infinity;draw();$('gallery').children[first]?.focus({preventScroll:true})}
+$('more').onclick=()=>{
+  limit=limit===6?Infinity:6
+  draw()
+  if(limit===6)$('work').scrollIntoView()
+  else $('gallery').children[6].focus()
+}
 draw()
 function openProject(p,list){
   browsing=list
   current=list.indexOf(p)
   $('title').textContent=p.name
-  $('type').textContent=groupLabel[p.group]
+  $('type').textContent=label(p)
+  $('film').pause()
+  $('film').hidden=p.id!==28
+  $('large').hidden=p.id===28
+  $('case').hidden=p.id>=27
+  $('related').href='mailto:gskarthick4597@gmail.com?subject='+encodeURIComponent('Project enquiry — '+p.name)
+  if(p.id===28){$('film').currentTime=0;$('film').play().catch(()=>{})}
   $('description').textContent=p.text
   $('imageArea').style.background=p.bg
   $('case').href=behance+(p.path||'karthickgs')
@@ -63,7 +88,7 @@ function openProject(p,list){
   $('shots').replaceChildren()
   const setImage=id=>{
     $('large').src=src(id)
-    $('large').alt=p.name+(p.id===13?' — '+['Home','Vehicle listings','Vehicle details','Booking','Dashboard'][id-13]:'')
+    $('large').alt=(id===8?'Hampi Stone Chariot, original isometric illustration':p.name)+(p.id===13?' — '+['Home','Vehicle listings','Vehicle details','Booking','Dashboard'][id-13]:'')
     $('large').classList.toggle('long',id>=13&&id<17)
     $('imageArea').scrollTop=0
     ;[...$('shots').children].forEach((item,i)=>item.setAttribute('aria-pressed',p.shots[i]===id))
@@ -74,8 +99,9 @@ function openProject(p,list){
     b.onclick=()=>setImage(id)
     $('shots').append(b)
   })
-  setImage(p.id)
+  if(p.id!==28)setImage(p.id)
   $('counter').textContent=(current+1)+' / '+list.length
+  document.querySelector('.page').hidden=list.length<2
   if(!$('viewer').open)$('viewer').showModal()
   $('viewer').scrollTop=0
 }
@@ -84,41 +110,87 @@ $('previousProject').onclick=()=>step(-1)
 $('nextProject').onclick=()=>step(1)
 $('close').onclick=()=>$('viewer').close()
 $('viewer').onclick=e=>{if(e.target===$('viewer'))$('viewer').close()}
-const featured=[8,1,20,6,11,22].map(id=>projects.find(p=>p.id===id))
-let active=0,dragStart=null,swiped=false
-const stage=document.querySelector('.stage'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
-function slide(d){
-  active=(active+d+featured.length)%featured.length
-  const p=featured[active],img=$('heroImage')
-  img.src=src(p.id);img.alt=p.name
-  $('heroArt').setAttribute('aria-label','Open '+p.name)
-  $('caption').textContent=p.name
-  if(!reduce.matches)img.animate([{opacity:.12,transform:'translateX('+(d*23)+'px) scale(.96)'},{opacity:1,transform:'none'}],{duration:380,easing:'ease-out'})
-}
-$('prev').onclick=()=>slide(-1)
-$('next').onclick=()=>slide(1)
-$('heroArt').onclick=()=>{if(!swiped)openProject(featured[active],featured);swiped=false}
-$('heroArt').onpointerdown=e=>{dragStart=e.clientX;swiped=false}
-$('heroArt').onpointerup=e=>{if(dragStart!==null&&Math.abs(dragStart-e.clientX)>50){swiped=true;slide(Math.sign(dragStart-e.clientX))}dragStart=null}
-stage.onpointermove=e=>{
- if(reduce.matches||e.pointerType!=='mouse')return
- const r=stage.getBoundingClientRect()
- stage.style.setProperty('--dx',((e.clientX-r.left)/r.width-.5)*19+'px')
- stage.style.setProperty('--dy',((e.clientY-r.top)/r.height-.5)*13+'px')
-}
-stage.onpointerleave=()=>stage.removeAttribute('style')
+$('viewer').onclose=()=>$('film').pause()
 const menu=open=>{$('nav').classList.toggle('open',open);$('menu').setAttribute('aria-expanded',open)}
 $('menu').onclick=()=>menu(!$('nav').classList.contains('open'))
 document.addEventListener('click',e=>{if(!e.target.closest('#menu'))menu(false)})
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')menu(false)
+ if(e.key==='Escape'&&$('nav').classList.contains('open')){menu(false);$('menu').focus()}
  const d=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0
- if(d){if($('viewer').open)step(d);else if(stage.contains(document.activeElement))slide(d)}
+ if(d&&$('viewer').open&&browsing.length>1&&e.target!==$('film'))step(d)
 })
 $('year').textContent=new Date().getFullYear()
-$('copy').onclick=async()=>{
- const a=document.querySelector('.email a')
- try{await navigator.clipboard.writeText(a.textContent.trim());$('notice').textContent='Email copied'}
- catch{const s=window.getSelection();s.selectAllChildren(a);$('notice').textContent='Email selected. Copy to clipboard.'}
- setTimeout(()=>$('notice').textContent='',2800)
+const skills=[
+ ['Product design','I map the steps people take to complete a task, then turn those flows into wireframes, clickable prototypes and dashboard designs.',13,'Explore Roamer'],
+ ['UI/UX design','I design responsive websites and mobile interfaces, with reusable Figma components and layouts ready for development.',18,'Explore Little Climbers'],
+ ['Isometric illustration','I turn buildings, cultural scenes and characters into detailed miniatures for maps, publications and digital campaigns.',1,'View Jagannath Temple'],
+ ['Pencil sketching','I offer architectural sketches and concept studies. The digital preview shows how a Hampi landmark could look in graphite.',27,'View the AI-generated study'],
+ ['Animated videos','I create short motion graphics, product explainers and illustrated stories for websites and social media.',28,'Play the AI-assisted concept'],
+ ['Graphic & print design','I combine type, original artwork and page layouts for posters, calendars, brochures and campaign graphics.',25,'View the Tamil Poets’ Calendar']
+]
+const examples=skills.map(s=>byId(s[2]))
+const compact=matchMedia('(max-width:760px)')
+let selection=0
+function displaySkill(i){
+ selection=i
+ const project=examples[i]
+ const art=document.createElement('button')
+ art.className='card'
+ art.innerHTML=preview(project)
+ art.setAttribute('aria-label','Open '+project.name+' — '+label(project))
+ art.onclick=()=>openProject(project,examples)
+ $('sample').replaceChildren(art)
+ ;[...$('skills').children].forEach((row,j)=>{
+   row.firstElementChild.setAttribute('aria-expanded',j===i)
+   row.lastElementChild.hidden=j!==i
+ })
+ const row=$('skills').children[i]
+ if(compact.matches)row.lastElementChild.append($('sample'))
+ else document.querySelector('.disciplines').append($('sample'))
 }
+skills.forEach(([title,desc,id,action],i)=>{
+ const row=document.createElement('div')
+ row.innerHTML='<button class="discipline" aria-controls="scope'+i+'"><small>0'+(i+1)+'</small>'+title+'<span aria-hidden="true"></span></button><div class="scope" id="scope'+i+'"><p>'+desc+'</p><button class="textlink">'+action+arrow+'</button></div>'
+ row.firstElementChild.onclick=()=>{
+   if(selection===i&&!row.lastElementChild.hidden){
+     row.firstElementChild.setAttribute('aria-expanded','false')
+     row.lastElementChild.hidden=true
+   }else{
+     displaySkill(i)
+     if(compact.matches)row.scrollIntoView({block:'start'})
+   }
+ }
+ row.querySelector('.textlink').onclick=()=>openProject(byId(id),examples)
+ $('skills').append(row)
+})
+displaySkill(0)
+compact.addEventListener('change',()=>displaySkill(selection))
+const hireButtons=[...document.querySelectorAll('.hire')]
+const hiring=$('hiring')
+;[...hireButtons,document.querySelector('.talk')].forEach(b=>b.onclick=()=>{
+  hiring.showModal()
+  hiring.scrollTop=0
+  if(b.classList.contains('hire')) b.setAttribute('aria-expanded',true)
+})
+hiring.onclose=()=>hireButtons.forEach(b=>b.setAttribute('aria-expanded',false))
+document.querySelector('.closeHire').onclick=()=>hiring.close()
+hiring.onclick=e=>{
+ const r=hiring.getBoundingClientRect()
+ if(e.target===hiring&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)) hiring.close()
+}
+function bindCopy(id,status,selector){
+ $(id).onclick=async()=>{
+   const a=document.querySelector(selector)
+   try{await navigator.clipboard.writeText(a.textContent.trim());$(status).textContent='Email copied'}
+   catch{
+     window.getSelection().selectAllChildren(a)
+     let copied=false
+     try{copied=document.execCommand('copy')}catch{}
+     if(copied)window.getSelection().removeAllRanges()
+     $(status).textContent=copied?'Email copied':'Email selected. Copy to clipboard.'
+   }
+   setTimeout(()=>$(status).textContent='',2800)
+ }
+}
+bindCopy('copy','notice','.email a')
+bindCopy('copyHire','copyStatus','.altcontact a')
